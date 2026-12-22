@@ -1,28 +1,50 @@
 $ RUNS=5000 SEED=1 npx vitest run --reporter=verbose
- ✓ tests/explain.test.ts > explanations, known answers > names the leave and the weekday that empty one shift, and nothing else 12ms
- ✓ tests/explain.test.ts > explanations, known answers > blames rest when a night runs into the next morning 8ms
+ ✓ tests/explain.test.ts > explanations, known answers > names the leave and the weekday that empty one shift, and nothing else 9ms
+ ✓ tests/explain.test.ts > explanations, known answers > blames rest when a night runs into the next morning 6ms
  ✓ tests/explain.test.ts > explanations, known answers > blames days in a row, with the previous rota when that is needed 3ms
  ✓ tests/explain.test.ts > explanations, known answers > names a missing skill 1ms
  ✓ tests/explain.test.ts > explanations, known answers > names locked cells that clash with leave, and keeps them visible in the partial rota 1ms
  ✓ tests/explain.test.ts > explanations, known answers > names a lock on a shift that does not run that day 0ms
- ✓ tests/explain.test.ts > explanations, known answers > gives the totals when the limits add up to too little 830ms
- ✓ tests/explain.test.ts > explanations, known answers > says it does not know, instead of guessing, when the budget runs out 6115ms
- ✓ tests/solve.test.ts > 20 people for 8 weeks > is solved in under 10 seconds with every hard rule kept 213ms
- ✓ tests/solve.test.ts > 20 people for 8 weeks > gives the same rota for the same seed, and another for another seed 741ms
- ✓ tests/solve.test.ts > 20 people for 8 weeks > keeps locked cells, both shifts and days off 260ms
- ✓ tests/solve.test.ts > 20 people for 8 weeks > gives fewer nights to people who carried more 220ms
- ✓ tests/solve.test.ts > 20 people for 8 weeks > leaves no single handover that would lower the score 1909ms
- ✓ tests/solve.test.ts > 20 people for 8 weeks > uses the same targets in the solver as in the ledger 202ms
+ ✓ tests/explain.test.ts > explanations, known answers > gives the totals when the limits add up to too little 884ms
+ ✓ tests/regressions.test.ts > refused requests > offers the same-day swap for a "no Night" request 5ms
+ ✓ tests/regressions.test.ts > refused requests > agrees with trying every exchange of two cells, for every kind of request 6540ms
+ ✓ tests/regressions.test.ts > refused requests > does not blame a rule that was broken before and gets better 1ms
+ ✓ tests/regressions.test.ts > refused requests > says when no trade is needed at all 1ms
+ ✓ tests/regressions.test.ts > carrying on into the next rota > does not take leave back in the rota after it 152ms
+ ✓ tests/regressions.test.ts > carrying on into the next rota > does not make a new person catch up on the past 163ms
+ ✓ tests/regressions.test.ts > carrying on into the next rota > does make up for a gap that was left open 156ms
+ ✓ tests/explain.test.ts > explanations, known answers > says it does not know, instead of guessing, when the budget runs out 6190ms
+ ✓ tests/regressions.test.ts > carrying on into the next rota > shares out what a person who left leaves behind 163ms
+ ✓ tests/solve.test.ts > 20 people for 8 weeks > is solved in under 10 seconds with every hard rule kept 237ms
+ ✓ tests/regressions.test.ts > carrying on into the next rota > keeps the gap of someone who had no shift at all 59ms
+ ✓ tests/regressions.test.ts > explanations > names an overlap between two shifts, and the rest rule behind it 5ms
+ ✓ tests/regressions.test.ts > explanations > gives the rest there would be when the rest rule is part of the clash 4ms
+ ✓ tests/regressions.test.ts > explanations > does not call a set minimal when one of its tests had no answer 0ms
+ ✓ tests/regressions.test.ts > time and files > never ends a shift before it starts, even inside the skipped hour 0ms
+ ✓ tests/regressions.test.ts > time and files > makes no calendar for a person without shifts 1ms
+ ✓ tests/regressions.test.ts > time and files > fills folded lines to exactly 75 octets, the leading space included 0ms
+ ✓ tests/regressions.test.ts > time and files > keeps names that already start with an apostrophe and a formula sign 10ms
+ ✓ tests/regressions.test.ts > time and files > notices a file that was cut off between two lines 278ms
+ ✓ tests/regressions.test.ts > time and files > reports the dates it read and who was not in the file 2ms
+ ✓ tests/regressions.test.ts > solver rules at the boundary > rest of 11 h before 06:00 is allowed: true 1ms
+ ✓ tests/regressions.test.ts > solver rules at the boundary > rest of 11 h before 05:59 is allowed: false 0ms
+ ✓ tests/regressions.test.ts > hours > counts hours beside the shifts and says how far they are from an even split 0ms
+ ✓ tests/solve.test.ts > 20 people for 8 weeks > gives the same rota for the same seed, and another for another seed 769ms
+ ✓ tests/solve.test.ts > 20 people for 8 weeks > keeps locked cells, both shifts and days off 258ms
+ ✓ tests/solve.test.ts > 20 people for 8 weeks > gives fewer nights to people who carried more 219ms
+ ✓ tests/solve.test.ts > 20 people for 8 weeks > leaves no single handover that would lower the score 2487ms
+ ✓ tests/solve.test.ts > 20 people for 8 weeks > uses the same targets in the solver as in the ledger 241ms
  ✓ tests/files.test.ts > calendar file > writes the right instants across a clock change and a month end 3ms
  ✓ tests/files.test.ts > calendar file > escapes text, and exports one person alone 1ms
  ✓ tests/files.test.ts > calendar file > folds at 75 octets without cutting a character 0ms
- ✓ tests/files.test.ts > CSV > defuses formulas and quotes, and reads its own output back 1ms
- ✓ tests/files.test.ts > CSV > carries a full rota into the next one, load and rest included 437ms
- ✓ tests/files.test.ts > CSV > says what is wrong with a file 1ms
- ✓ tests/files.test.ts > plan files > reads back what was saved 1ms
- ✓ tests/files.test.ts > plan files > drops cells outside the plan 1ms
- ✓ tests/files.test.ts > plan files > rejects a bad version with a clear message 0ms
- ✓ tests/files.test.ts > plan files > rejects a bad weeks with a clear message 0ms
+ ✓ tests/files.test.ts > CSV > defuses formulas and quotes, and reads its own output back 2ms
+ ✓ tests/files.test.ts > CSV > carries a full rota into the next one, load and rest included 497ms
+ ✓ tests/files.test.ts > CSV > compares with an even split when a file has no gap columns 0ms
+ ✓ tests/files.test.ts > CSV > says what is wrong with a file 2ms
+ ✓ tests/files.test.ts > plan files > reads back what was saved 2ms
+ ✓ tests/files.test.ts > plan files > drops cells outside the plan 2ms
+ ✓ tests/files.test.ts > plan files > rejects a bad version with a clear message 1ms
+ ✓ tests/files.test.ts > plan files > rejects a bad weeks with a clear message 1ms
  ✓ tests/files.test.ts > plan files > rejects a bad zone with a clear message 0ms
  ✓ tests/files.test.ts > plan files > rejects a bad start with a clear message 0ms
  ✓ tests/files.test.ts > plan files > rejects a bad leave with a clear message 0ms
@@ -36,19 +58,19 @@ $ RUNS=5000 SEED=1 npx vitest run --reporter=verbose
  ✓ tests/files.test.ts > plan files > rejects a bad prototype id with a clear message 0ms
  ✓ tests/files.test.ts > plan files > rejects a bad number as text with a clear message 0ms
  ✓ tests/files.test.ts > plan files > rejects files that are not plans 0ms
- ✓ tests/rules.test.ts > validator, known answers > reports missing, surplus and unskilled cover 3ms
- ✓ tests/rules.test.ts > validator, known answers > accepts exactly the minimum rest and rejects one minute less 1ms
- ✓ tests/rules.test.ts > validator, known answers > measures rest in real hours when the clocks change 1ms
- ✓ tests/rules.test.ts > validator, known answers > stops a night shift from running into leave or an unavailable day 0ms
- ✓ tests/rules.test.ts > validator, known answers > also stops a night shift on the last day from running into leave after the rota 0ms
- ✓ tests/rules.test.ts > validator, known answers > counts days in a row and rest across the start of the rota 0ms
- ✓ tests/rules.test.ts > validator, known answers > checks weekly and overall limits, counting weeks from the first day of the rota 0ms
- ✓ tests/fairness.test.ts > fair shares, worked by hand > splits by share percent, leave and carry-over 2ms
- ✓ tests/fairness.test.ts > fair shares, worked by hand > copes with everyone on leave 0ms
+ ✓ tests/fairness.test.ts > fair shares, worked by hand > splits by share percent and leave, and starts from the gap left before 5ms
+ ✓ tests/fairness.test.ts > fair shares, worked by hand > copes with everyone on leave 1ms
  ✓ tests/fairness.test.ts > fair shares, worked by hand > adds up the score that the solver lowers 0ms
  ✓ tests/fairness.test.ts > fair shares, worked by hand > says what holds a person below their share 1ms
  ✓ tests/fairness.test.ts > refused requests > checks every colleague and says why each could not take the shift 2ms
  ✓ tests/fairness.test.ts > refused requests > explains a refused request to work 0ms
+ ✓ tests/rules.test.ts > validator, known answers > reports missing, surplus and unskilled cover 6ms
+ ✓ tests/rules.test.ts > validator, known answers > accepts exactly the minimum rest and rejects one minute less 1ms
+ ✓ tests/rules.test.ts > validator, known answers > measures rest in real hours when the clocks change 1ms
+ ✓ tests/rules.test.ts > validator, known answers > stops a night shift from running into leave or an unavailable day 1ms
+ ✓ tests/rules.test.ts > validator, known answers > also stops a night shift on the last day from running into leave after the rota 0ms
+ ✓ tests/rules.test.ts > validator, known answers > counts days in a row and rest across the start of the rota 1ms
+ ✓ tests/rules.test.ts > validator, known answers > checks weekly and overall limits, counting weeks from the first day of the rota 1ms
  ✓ tests/time.test.ts > local time to UTC > follows the two worked examples in RFC 5545, section 3.3.5 2ms
  ✓ tests/time.test.ts > local time to UTC > is right on both sides of a change, and in zones with other offsets 1ms
  ✓ tests/time.test.ts > local time to UTC > makes a night shift one hour shorter in spring and one hour longer in autumn 1ms
@@ -56,8 +78,8 @@ $ RUNS=5000 SEED=1 npx vitest run --reporter=verbose
  ✓ tests/time.test.ts > dates > crosses month, year and leap-day boundaries 0ms
  ✓ tests/time.test.ts > dates > rejects what is not a real date, time or zone 0ms
 {"solved":1304,"impossible":3696,"best":1289}
- ✓ tests/solver.property.test.ts > solver against brute force on small random plans > finds a rota exactly when one exists, and explains the rest correctly 31124ms
- Test Files  7 passed (7)
-      Tests  57 passed (57)
-   Start at  20:50:31
-   Duration  31.28s (tests 99%)
+ ✓ tests/solver.property.test.ts > solver against brute force on small random plans > finds a rota exactly when one exists, and explains the rest correctly 32399ms
+ Test Files  8 passed (8)
+      Tests  79 passed (79)
+   Start at  21:21:34
+   Duration  40.26s (tests 99%)
