@@ -4,7 +4,7 @@ Version 0.1. An honest view of what has been checked and what has not.
 
 ## Checked
 
-- **Hard rules.** Random small plans are compared with a brute force that shares no code with the solver: same answer on whether a rota exists, no broken rule, locks kept. For impossible plans, the named rules alone are impossible, and dropping any one of them is enough. The normal run uses 400 plans. A longer run is recorded in [evidence/tests.txt](evidence/tests.txt).
+- **Hard rules.** Random small plans are compared with a brute force that tries every rota and judges it with the validator, not with the solver's own rules: same answer on whether a rota exists, no broken rule, locks kept. For impossible plans, the named rules alone are impossible, and dropping any one of them is enough. The normal run uses 400 plans. A longer run is recorded in [evidence/tests.txt](evidence/tests.txt).
 - **Known answers** for each rule, for clock changes (including both examples in RFC 5545), fair shares worked by hand, CSV and ICS.
 - **Calendar file** read once with an independent parser (Python `icalendar`): all 416 events of the sample matched the rota in local time, across the clock change of 28 March 2027. This was a manual check and is not part of the test suite.
 - **Interface** in Chrome: main workflows, keyboard, 390 px width, print page count, no requests to other servers, and axe on each page.

@@ -29,8 +29,8 @@ export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const hours = (minutes: number) => `${Math.round((minutes / 60) * 100) / 100} h`;
 
 /**
- * Checks every hard rule, straight from the plan. It shares no code with the solver, so it
- * can catch a mistake in it: every rota the solver returns passes through here first.
+ * Checks every hard rule, straight from the plan. The solver has its own, faster version of
+ * these rules, so this one can catch a mistake in it: every rota it returns passes through here.
  */
 export function findBroken(plan: Plan): Broken[] {
   const out: Broken[] = [];
