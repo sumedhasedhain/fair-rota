@@ -49,8 +49,11 @@ describe('solver against brute force on small random plans', () => {
                 (id) => id !== out && core.includes(id),
               ),
             ).toBe(true);
-          // The partial rota has gaps but breaks no rule about a person.
-          expect(result.gaps).toBeGreaterThanOrEqual(0);
+          // The partial rota may have gaps. It breaks a rule about a person only where the
+          // locked cells do so by themselves.
+          for (const b of findBroken({ ...p, rota: result.partial }))
+            if (b.rule !== 'cover' && b.rule !== 'skill')
+              expect(b.cells.every((c) => p.locked.includes(c))).toBe(true);
         }
       }),
       { numRuns: Number(process.env.RUNS ?? 400), seed: Number(process.env.SEED ?? 20260302) },

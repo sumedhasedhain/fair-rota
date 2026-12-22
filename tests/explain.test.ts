@@ -72,6 +72,18 @@ describe('explanations, known answers', () => {
     expect(findBroken({ ...p, rota: r.partial }).map((b) => b.rule)).toEqual(['leave']);
   });
 
+  it('names a lock on a shift that does not run that day', () => {
+    const p = plan(['Ann'], [shift('day', '08:00', '16:00', { need: only(1, 0) })]);
+    p.rota = { '2026-03-04|ann': 'day' };
+    p.locked = ['2026-03-04|ann'];
+    const c = explain(p)!;
+    expect(c.headline).toBe('Someone is locked to a shift that does not run on Wed 4 Mar.');
+    expect(c.reasons.map((x) => x.text)).toEqual([
+      'Day on Wed 4 Mar needs nobody',
+      'Ann is locked to Day on Wed 4 Mar',
+    ]);
+  });
+
   it('gives the totals when the limits add up to too little', () => {
     const p = samplePlan();
     p.people.forEach((q) => (q.maxPerWeek = 2));
