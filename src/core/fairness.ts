@@ -130,17 +130,25 @@ export function reasonsForGap(plan: Plan, p: Person, c: Category): string[] {
     const relevant = dates.filter((d) => plan.shifts.some((s) => counts(s, d)));
     const blocked = relevant.filter((d) => p.offDays.includes(weekday(d))).length;
     if (blocked > 0)
-      out.push(`never works on ${blocked} of the ${relevant.length} days that have these shifts`);
+      out.push(
+        blocked === relevant.length
+          ? 'never works on the days that have these shifts'
+          : `never works on ${blocked} of the ${relevant.length} days that have these shifts`,
+      );
+    if (blocked === relevant.length) return out;
     for (const s of plan.shifts)
       if (s.skill !== null && !p.skills.includes(s.skill) && dates.some((d) => counts(s, d)))
-        out.push(`does not have “${s.skill}”, which ${s.name} asks for in ${s.skilled} place(s)`);
+        out.push(`does not have “${s.skill}”, which ${s.name} asks for`);
     if (p.maxTotal !== null && ledger(plan).get(p.id)!.all.now >= p.maxTotal)
       out.push(`is at the limit of ${p.maxTotal} shifts in this rota`);
     if (p.maxPerWeek !== null) {
       const full = Array.from({ length: plan.weeks }, (_, w) =>
         dates.slice(w * 7, w * 7 + 7).filter((d) => plan.rota[cellKey(d, p.id)]),
       ).filter((w) => w.length >= p.maxPerWeek!).length;
-      if (full > 0) out.push(`is at the limit of ${p.maxPerWeek} a week in ${full} week(s)`);
+      if (full > 0)
+        out.push(
+          `is at the limit of ${p.maxPerWeek} a week in ${full} ${full === 1 ? 'week' : 'weeks'}`,
+        );
     }
   } else {
     if (entry.carry > entry.share) out.push(`already carried ${entry.carry} into this rota`);
@@ -155,6 +163,6 @@ export function reasonsForGap(plan: Plan, p: Person, c: Category): string[] {
     if (skills.length > 0) out.push(`has a skill that is asked for on ${list(skills)}`);
   }
   const mine = plan.locked.filter((k) => k.endsWith(`|${p.id}`) && dates.includes(k.slice(0, 10)));
-  if (mine.length > 0) out.push(`has ${mine.length} locked day(s)`);
+  if (mine.length > 0) out.push(`has ${mine.length} locked ${mine.length === 1 ? 'day' : 'days'}`);
   return out;
 }

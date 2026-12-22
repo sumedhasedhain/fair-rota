@@ -53,7 +53,7 @@ describe('solver against brute force on small random plans', () => {
           expect(result.gaps).toBeGreaterThanOrEqual(0);
         }
       }),
-      { numRuns: Number(process.env.RUNS ?? 250), seed: Number(process.env.SEED ?? 20260302) },
+      { numRuns: Number(process.env.RUNS ?? 400), seed: Number(process.env.SEED ?? 20260302) },
     );
     process.stderr.write(JSON.stringify(counted) + '\n');
     expect(counted.solved).toBeGreaterThan(40);

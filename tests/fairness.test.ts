@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ledger, reasonsForGap, unfairness } from '../src/core/fairness';
-import { refusals } from '../src/core/refusals';
+import { refused, whyRefused } from '../src/core/refusals';
 import { plan, shift } from './helpers';
 
 const day = shift('day', '08:00', '16:00');
@@ -49,7 +49,11 @@ describe('fair shares, worked by hand', () => {
     p.people[0]!.offDays = [5, 6];
     p.rota = { '2026-03-07|ben': 'day', '2026-03-08|ben': 'day' };
     expect(reasonsForGap(p, p.people[0]!, 'weekends')).toEqual([
-      'never works on 2 of the 2 days that have these shifts',
+      'never works on the days that have these shifts',
+    ]);
+    p.people[0]!.carry.all = -5;
+    expect(reasonsForGap(p, p.people[0]!, 'all')).toEqual([
+      'never works on 2 of the 7 days that have these shifts',
     ]);
   });
 });
@@ -64,16 +68,17 @@ describe('refused requests', () => {
     p.people[0]!.requests = [{ date: '2026-03-02', kind: 'off', shiftId: null }];
     p.people[1]!.leave = [{ from: '2026-03-02', to: '2026-03-02' }];
     p.rota = { '2026-03-02|ann': 'day', '2026-03-02|cy': 'late' };
-    const [r, ...others] = refusals(p);
+    const [r, ...others] = refused(p);
+    const why = whyRefused(p, r!);
     expect(others).toEqual([]);
     expect(r!.what).toBe('asked to be off on Mon 2 Mar, and works Day');
-    expect(r!.blocked).toEqual([
+    expect(why.blocked).toEqual([
       { why: 'on leave', names: ['Ben'] },
       { why: 'already working that day', names: ['Cy'] },
     ]);
-    expect(r!.possible.map((x) => x.name)).toEqual(['Dee']);
+    expect(why.possible.map((x) => x.name)).toEqual(['Dee']);
     // Dee has nothing and Ann's request would be met, so the trade can only help.
-    expect(r!.possible[0]!.change).toBeLessThan(0);
+    expect(why.possible[0]!.change).toBeLessThan(0);
   });
 
   it('explains a refused request to work', () => {
@@ -81,9 +86,10 @@ describe('refused requests', () => {
     p.people[1]!.skills = ['Key'];
     p.people[0]!.requests = [{ date: '2026-03-02', kind: 'work', shiftId: 'day' }];
     p.rota = { '2026-03-02|ben': 'day' };
-    const [r] = refusals(p);
+    const [r] = refused(p);
+    const why = whyRefused(p, r!);
     expect(r!.what).toBe('asked to work Day on Mon 2 Mar, and is off');
-    expect(r!.blocked).toEqual([
+    expect(why.blocked).toEqual([
       { why: 'would leave the shift without the skill it needs', names: ['Ben'] },
     ]);
   });
