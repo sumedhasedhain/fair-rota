@@ -1,8 +1,9 @@
 import { decide, quickProof } from './exact';
-import { compile, ruleIds } from './problem';
+import { relaxedFill } from './flow';
+import { compile, ruleIds, State } from './problem';
 import { planDates, WEEKDAYS } from './rules';
-import { showDate, showRange, weekday } from './time';
-import { cellKey, type Plan } from './types';
+import { addDays, showDate, showRange, touchesNextDay, weekday } from './time';
+import { cellKey, type Plan, type Shift } from './types';
 
 export type ReasonKind = 'work' | 'person' | 'rule' | 'lock';
 export interface Reason {
@@ -19,6 +20,7 @@ export interface Conflict {
   minimal: boolean;
 }
 
+const SCAN_NODES = 1000;
 const NODES = 4000;
 const REPAIR = 150;
 
@@ -70,11 +72,13 @@ export function explain(plan: Plan): Conflict | null {
   const ids = ruleIds(plan);
   const days = plan.weeks * 7;
   const test: Test = (active) => decide(compile(plan, active), NODES, REPAIR).answer;
+  const scan = (active: ReadonlySet<string>) =>
+    decide(compile(plan, active), SCAN_NODES, REPAIR).answer === 'impossible';
   const quick = (active: ReadonlySet<string>) => quickProof(compile(plan, active)).impossible;
 
   let start: Set<string> | null = null;
   const longest = Math.min(days, Math.max(7, plan.rules.maxConsecutiveDays + 2));
-  search: for (const prove of [quick, (a: ReadonlySet<string>) => test(a) === 'impossible'])
+  search: for (const prove of [quick, scan])
     for (let size = 1; size <= longest; size++)
       for (let from = 0; from + size <= days; from++) {
         const some = within(ids, from, from + size);
@@ -100,6 +104,10 @@ export function explainAll(plan: Plan, nodes: number): Conflict | null {
   return describe(plan, ids, minimal);
 }
 
+/** Says when a shift reaches into the next day, because leave on that day then matters. */
+const until = (date: string, s: Shift) =>
+  touchesNextDay(s) ? ` (until ${showDate(addDays(date, 1))}, ${s.end})` : '';
+
 function describe(plan: Plan, core: string[], minimal: boolean): Conflict {
   const dates = planDates(plan);
   const reasons: Reason[] = [];
@@ -121,13 +129,16 @@ function describe(plan: Plan, core: string[], minimal: boolean): Conflict {
       places += need;
       add(
         'work',
-        `${shift.name} on ${showDate(date)} needs ${need === 0 ? 'nobody' : need === 1 ? '1 person' : `${need} people`}`,
+        `${shift.name} on ${showDate(date)}${until(date, shift)} needs ${need === 0 ? 'nobody' : need === 1 ? '1 person' : `${need} people`}`,
       );
     } else if (type === 'skill') {
       const { date, shift } = at(id);
       const n = Math.min(shift.skilled, shift.need[weekday(date)]!);
       if (!core.includes(`cover|${a}|${b}`)) places += n;
-      add('work', `${shift.name} on ${showDate(date)} needs ${n} with “${shift.skill}”`);
+      add(
+        'work',
+        `${shift.name} on ${showDate(date)}${until(date, shift)} needs ${n} with “${shift.skill}”`,
+      );
     } else if (type === 'rest') {
       add('rule', `Everyone needs ${plan.rules.minRestHours} h of rest between shifts`);
     } else if (type === 'run') {
@@ -180,5 +191,20 @@ function describe(plan: Plan, core: string[], minimal: boolean): Conflict {
       : covers.every((id) => at(id).shift.need[weekday(at(id).date)] === 0)
         ? `Someone is locked to a shift that does not run on ${when}.`
         : `${places === 1 ? 'One place' : `${places} places`} on ${when} cannot ${places === 1 ? '' : 'all '}be filled without breaking a rule.`;
+  // A plain count is often the whole story: 401 places, but limits that add up to 400.
+  if (places > 1) {
+    const q = compile(plan, new Set(core));
+    const st = new State(q);
+    if (st.consistent) {
+      let most = relaxedFill(st, null).value;
+      for (let offset = 0; offset <= q.maxRun && q.maxRun < q.D; offset++)
+        most = Math.min(most, relaxedFill(st, offset).value);
+      const open = st.gaps().length;
+      if (most < open)
+        notes.unshift(
+          `Under these rules at most ${places - (open - most)} of the ${places} places can be filled.`,
+        );
+    }
+  }
   return { headline, reasons, notes, minimal };
 }

@@ -99,7 +99,7 @@ export function bruteForce(
       if (!fine) continue;
       on.forEach((q) => (rota[cellKey(slot.date, q.id)] = slot.s.id));
       const stop = !personal() && go(i + 1);
-      on.forEach((q) => delete rota[cellKey(slot.date, q.id)]);
+      on.forEach((q) => Reflect.deleteProperty(rota, cellKey(slot.date, q.id)));
       if (stop) return true;
     }
     return false;
@@ -120,17 +120,17 @@ const week = (most: number, density: number) =>
 /** Small, tight one-week plans: about half of them have no solution. */
 export const smallPlan: fc.Arbitrary<Plan> = fc
   .record({
-    n: fc.integer({ min: 2, max: 4 }),
-    needs: fc.tuple(week(2, 30), week(2, 15)),
+    n: fc.constantFrom(2, 3, 4, 4),
+    needs: fc.tuple(week(2, 26), week(2, 15)),
     skilled: fc.integer({ min: 0, max: 1 }),
     minRestHours: fc.constantFrom(0, 8, 11, 11, 24),
-    maxConsecutiveDays: fc.integer({ min: 1, max: 4 }),
+    maxConsecutiveDays: fc.constantFrom(1, 2, 3, 4, 5),
     people: fc.array(
       fc.record({
         skill: fc.boolean(),
-        maxPerWeek: fc.constantFrom(null, 1, 2, 3),
+        maxPerWeek: fc.constantFrom(null, null, 1, 2, 3),
         maxTotal: fc.constantFrom(null, null, 1, 2),
-        offDays: fc.subarray([0, 1, 2, 3, 4, 5, 6], { maxLength: 2 }),
+        offDays: fc.subarray([0, 1, 2, 3, 4, 5, 6], { maxLength: 1 }),
         leave: rarely(3, fc.tuple(fc.integer({ min: 0, max: 7 }), fc.integer({ min: 0, max: 2 }))),
         past: fc.integer({ min: 0, max: 3 }),
         lock: rarely(

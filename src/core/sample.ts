@@ -122,13 +122,10 @@ export function samplePlan(): Plan {
   edit(9, { offDays: [5, 6] });
   edit(11, { leave: [{ from: day(42), to: day(55) }] });
   edit(13, { share: 50, maxPerWeek: 3, offDays: [2] });
-  // Six people ask for Easter Sunday off, and two leads ask for the same weekend.
-  for (const i of [0, 3, 8, 12, 15, 17])
-    people[i]!.requests.push({ date: day(27), kind: 'off', shiftId: null });
-  for (const i of [1, 5, 6, 10, 11, 16])
-    people[i]!.requests.push({ date: day(27), kind: 'off', shiftId: null });
-  for (const i of [4, 14, 18, 19])
-    people[i]!.requests.push({ date: day(27), kind: 'off', shiftId: null });
+  // Easter Sunday needs six people, and all but four ask to be off: some must be refused.
+  people.forEach((p, i) => {
+    if (![2, 7, 9, 13].includes(i)) p.requests.push({ date: day(27), kind: 'off', shiftId: null });
+  });
   edit(16, {
     requests: [...people[16]!.requests, { date: day(16), kind: 'work', shiftId: 'late' }],
   });

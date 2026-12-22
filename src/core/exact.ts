@@ -65,7 +65,8 @@ export function exhaust(q: Problem, nodes: number): Decision {
     for (let d = 0; d < D; d++) if (st.row[a * D + d] !== st.row[b * D + d]) return false;
     return true;
   };
-  let left = nodes;
+  // A step costs more on a big problem, so it gets fewer. Counting time would lose repeatability.
+  let left = Math.min(nodes, Math.ceil(20_000_000 / (q.seats.length * P + 1)));
 
   const pickSlot = (): number | null => {
     let choice: number | null = null;
