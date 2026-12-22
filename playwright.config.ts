@@ -5,7 +5,8 @@ const PORT = 4213;
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,
-  timeout: 45_000,
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: {

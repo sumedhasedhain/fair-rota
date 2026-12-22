@@ -263,7 +263,9 @@ function Requests({ plan }: { plan: Plan }) {
         <p>Every request in these weeks was met.</p>
       ) : (
         <>
-          <p>Open a line to see why no colleague could simply take the shift.</p>
+          <p>
+            Open a line to see which trades were tried, who could trade, and what stops the others.
+          </p>
           <div class="refusals">
             {list.map((r) => (
               <Refusal key={`${r.person.id}${JSON.stringify(r.request)}`} plan={plan} item={r} />
@@ -288,28 +290,31 @@ function Refusal({ plan, item }: { plan: Plan; item: Refused }) {
         <strong>{item.person.name}</strong> {item.what}
       </summary>
       {why && (
-        <ul>
-          {why.blocked.map((b) => (
-            <li key={b.why}>
-              {b.names.length} {b.why}: {b.names.join(', ')}
-            </li>
-          ))}
-          {why.possible.map((p) => (
-            <li key={p.name}>
-              {p.name} could trade without breaking a rule
-              {p.losesRequest ? ', but would then lose a request of their own' : ''}. The rota would
-              get{' '}
-              {p.change > 1e-6
-                ? 'less fair'
-                : p.change < -1e-6
-                  ? 'fairer'
-                  : 'neither fairer nor less fair'}{' '}
-              (score {p.change >= 0 ? '+' : '−'}
-              {Math.abs(p.change).toFixed(1)})
-            </li>
-          ))}
-          <li>Only direct trades are checked here, not longer chains.</li>
-        </ul>
+        <>
+          <p>{why.tried}</p>
+          <ul>
+            {why.blocked.map((b) => (
+              <li key={b.why}>
+                {b.names.length} {b.why}: {b.names.join(', ')}
+              </li>
+            ))}
+            {why.possible.map((p) => (
+              <li key={p.name}>
+                {p.name === item.person.name
+                  ? 'No trade is needed: the change breaks no rule on its own.'
+                  : `${p.name} could trade without breaking a rule${p.losesRequest ? ', but would then lose a request of their own' : ''}.`}{' '}
+                The rota would get{' '}
+                {p.change > 1e-6
+                  ? 'less fair'
+                  : p.change < -1e-6
+                    ? 'fairer'
+                    : 'neither fairer nor less fair'}{' '}
+                (score {p.change >= 0 ? '+' : '−'}
+                {Math.abs(p.change).toFixed(1)}).
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </details>
   );

@@ -190,14 +190,18 @@ function PersonForm({ p, edit, remove }: FormProps) {
         </div>
       </fieldset>
       <fieldset>
-        <legend>Carried over from earlier rotas</legend>
+        <legend>Gap at the start</legend>
+        <p>
+          How far above (+) or below (−) their share earlier rotas left this person. 0 for someone
+          new.
+        </p>
         <div class="fields">
           {CATEGORIES.map((c) => (
             <Field
               key={c}
               label={LABELS[c]}
               type="number"
-              min={0}
+              step={0.01}
               value={p.carry[c]}
               onCommit={(v) => edit((d) => (d.carry[c] = numberOf(v)))}
             />

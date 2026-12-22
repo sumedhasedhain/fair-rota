@@ -71,13 +71,17 @@ export function toInstant(date: string, time: string, timeZone: string): number 
   return result;
 }
 
-/** Start and end of a shift that begins on `date`, in whole minutes since 1970 UTC. */
+/**
+ * Start and end of a shift that begins on `date`, in whole minutes since 1970 UTC. A shift that
+ * starts inside a skipped hour could end before it starts; it keeps its wall-clock length instead.
+ */
 export function shiftSpan(date: string, s: { start: string; end: string }, timeZone: string) {
   const endDate = s.end <= s.start ? addDays(date, 1) : date;
-  return {
-    start: toInstant(date, s.start, timeZone) / MINUTE,
-    end: toInstant(endDate, s.end, timeZone) / MINUTE,
-  };
+  const start = toInstant(date, s.start, timeZone) / MINUTE;
+  const end = toInstant(endDate, s.end, timeZone) / MINUTE;
+  if (end > start) return { start, end };
+  const wall = Date.parse(`${endDate}T${s.end}Z`) - Date.parse(`${date}T${s.start}Z`);
+  return { start, end: start + wall / MINUTE };
 }
 
 /** Calendar days the shift touches. One that ends at exactly 00:00 does not touch the next day. */

@@ -27,8 +27,9 @@ const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g
 /**
  * The rota as a calendar, for everyone or for one person. Times are written in UTC, so a clock
  * change needs no time zone table in the file and no calendar program can read it differently.
+ * Null when there is no shift to export: RFC 5545, section 3.6, does not allow an empty calendar.
  */
-export function toIcs(plan: Plan, personId: string | null, now: number): string {
+export function toIcs(plan: Plan, personId: string | null, now: number): string | null {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -52,6 +53,7 @@ export function toIcs(plan: Plan, personId: string | null, now: number): string 
         'END:VEVENT',
       );
     }
+  if (lines.length === 4) return null;
   lines.push('END:VCALENDAR');
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }

@@ -62,18 +62,23 @@ export function useStore() {
   };
 
   /** The only way the plan changes: checked as a whole, or refused as a whole. */
-  const replace = (next: unknown, said: string | null = null): boolean => {
+  const replace = (
+    next: unknown,
+    said: string | null = null,
+    warning: string | null = null,
+  ): boolean => {
     try {
       const checked = parsePlan(next);
       cancel();
       setPast((p) => [...p.slice(-49), plan]);
       setPlan(checked);
       setOutcome(null);
-      setError(null);
+      setError(warning);
       setNotice(said);
       return true;
     } catch (e) {
       if (!(e instanceof InputError)) throw e;
+      setNotice(null);
       setError(`Not changed. ${e.message}`);
       return false;
     }
@@ -141,6 +146,7 @@ export function useStore() {
     error: error ?? lost,
     notice,
     setError: (message: string | null) => {
+      if (message !== null) setNotice(null);
       setError(message);
       setLost(null);
     },

@@ -6,21 +6,23 @@ import { plan, shift } from './helpers';
 const day = shift('day', '08:00', '16:00');
 
 describe('fair shares, worked by hand', () => {
-  it('splits by share percent, leave and carry-over', () => {
+  it('splits by share percent and leave, and starts from the gap left before', () => {
     const p = plan(['Ann', 'Ben', 'Cy'], [day]);
     p.people[1]!.share = 50;
-    // Cy is on leave for all seven days. Ann carried 3 shifts into this rota.
+    // Cy is on leave for all seven days. Ann starts 3 shifts ahead, and nobody is behind.
     p.people[2]!.leave = [{ from: '2026-03-01', to: '2026-03-10' }];
     p.people[0]!.carry.all = 3;
     p.rota = Object.fromEntries(
       [2, 3, 4, 5, 6, 7].map((d) => [`2026-03-0${d}|${d < 5 ? 'ann' : 'ben'}`, 'day']),
     );
     const book = ledger(p);
-    // New work: 6 shifts, split 100 : 50 : 0 = 4, 2, 0. Old: 3, split 100 : 50 : 100 = 1.2, 0.6, 1.2.
-    expect(book.get('ann')!.all.share).toBeCloseTo(5.2);
-    expect(book.get('ben')!.all.share).toBeCloseTo(2.6);
-    expect(book.get('cy')!.all.share).toBeCloseTo(1.2);
-    expect(book.get('ann')!.all).toMatchObject({ carry: 3, now: 3, total: 6 });
+    // This rota: 6 shifts, split 100 : 50 : 0 = 4, 2, 0. The 3 are levelled 100 : 50 : 100, so
+    // Ann starts at 3 - 1.2 = 1.8, Ben at -0.6, Cy at -1.2, and the aims are 2.2, 2.6 and 1.2.
+    expect([...book.values()].map((r) => r.all.share)).toEqual([4, 2, 0]);
+    expect(book.get('ann')!.all.aim).toBeCloseTo(2.2);
+    expect(book.get('ben')!.all.aim).toBeCloseTo(2.6);
+    expect(book.get('cy')!.all.aim).toBeCloseTo(1.2);
+    expect(book.get('ann')!.all.diff).toBeCloseTo(0.8);
     expect([...book.values()].reduce((a, r) => a + r.all.diff, 0)).toBeCloseTo(0);
     expect([...book.values()].reduce((a, r) => a + r.weekends.now, 0)).toBe(1);
   });

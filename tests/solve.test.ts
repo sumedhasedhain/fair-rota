@@ -66,7 +66,7 @@ describe('20 people for 8 weeks', () => {
     const p = solved(samplePlan());
     const goal = goalOf(p, compile(p));
     [...ledger(p).values()].forEach((row, i) =>
-      expect(goal.target[i * 4 + 1]).toBeCloseTo(row.nights.share - row.nights.carry, 9),
+      expect(goal.target[i * 4 + 1]).toBeCloseTo(row.nights.aim, 9),
     );
   });
 });

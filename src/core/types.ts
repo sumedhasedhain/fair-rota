@@ -37,7 +37,10 @@ export interface Person {
   maxTotal: number | null;
   leave: { from: string; to: string }[];
   requests: Request[];
-  /** Load carried over from earlier rotas. */
+  /**
+   * The gap this person starts with: how far above (+) or below (−) their fair share the earlier
+   * rotas left them. Someone new, or level with the others, has 0.
+   */
   carry: Counts;
 }
 

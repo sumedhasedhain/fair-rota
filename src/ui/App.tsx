@@ -81,9 +81,7 @@ export function App() {
               </p>
             )}
           </div>
-          <div role="status">
-            {store.notice && !store.error && <p class="message">{store.notice}</p>}
-          </div>
+          <div role="status">{store.notice && <p class="message">{store.notice}</p>}</div>
         </div>
         <main>
           <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>

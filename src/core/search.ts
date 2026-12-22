@@ -116,7 +116,7 @@ export interface Goal {
   /** Weight per category, then the weight of requests. */
   weights: number[];
   requestWeight: number;
-  /** person * categories + category → load to aim for in this rota (share minus carry-over). */
+  /** person * categories + category → load to aim for in this rota (the ledger's aim). */
   target: Float64Array;
   /** seat * categories + category → 0 or 1 */
   burden: Uint8Array;

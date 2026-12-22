@@ -104,11 +104,12 @@ export function samplePlan(): Plan {
     newPerson(`p${i + 1}`, name, {
       skills: i % 5 < 2 ? ['Lead'] : [],
       maxPerWeek: 5,
+      // Gaps left by earlier rotas. They add up to zero, as real ones do.
       carry: {
         all: 0,
-        nights: [2, 0, 1, 3, 0][i % 5]!,
-        weekends: [1, 2, 0, 1, 1, 3, 0][i % 7]!,
-        holidays: i % 4 === 0 ? 1 : 0,
+        nights: [1, -1, 0, 2, -2][i % 5]!,
+        weekends: [0, 1, -2, 1, 0][i % 5]!,
+        holidays: [0.5, -0.5][i % 2]!,
       },
     }),
   );

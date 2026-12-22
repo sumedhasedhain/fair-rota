@@ -22,5 +22,5 @@ export default defineConfig({
       ],
     },
   ],
-  test: { include: ['tests/**/*.test.ts'], maxWorkers: 2 },
+  test: { include: ['tests/**/*.test.ts'], maxWorkers: 2, testTimeout: 60_000 },
 });

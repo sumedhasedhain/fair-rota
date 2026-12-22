@@ -1,8 +1,8 @@
 import { decide, quickProof } from './exact';
 import { relaxedFill } from './flow';
 import { compile, ruleIds, State } from './problem';
-import { planDates, WEEKDAYS } from './rules';
-import { addDays, showDate, showRange, touchesNextDay, weekday } from './time';
+import { hours, planDates, WEEKDAYS } from './rules';
+import { addDays, showDate, shiftSpan, showRange, touchesNextDay, weekday } from './time';
 import { cellKey, type Plan, type Shift } from './types';
 
 export type ReasonKind = 'work' | 'person' | 'rule' | 'lock';
@@ -108,6 +108,79 @@ export function explainAll(plan: Plan, nodes: number): Conflict | null {
 const until = (date: string, s: Shift) =>
   touchesNextDay(s) ? ` (until ${showDate(addDays(date, 1))}, ${s.end})` : '';
 
+const MOST_NOTES = 5;
+
+/**
+ * Pairs of shifts in the clash that one person cannot both work. That nobody can be in two places
+ * is not a rule anyone can switch off, so it is never among the reasons and has to be said here.
+ */
+function clashesInTime(plan: Plan, core: string[]): string[] {
+  const dates = planDates(plan);
+  const named = new Map<
+    string,
+    { date: string; name: string; start: number; end: number; shift: Shift }
+  >();
+  const add = (date: string, shift: Shift) =>
+    named.set(`${date}|${shift.id}`, {
+      date,
+      name: `${shift.name} on ${showDate(date)}`,
+      shift,
+      ...shiftSpan(date, shift, plan.timeZone),
+    });
+  for (const id of core) {
+    const [type, a, b] = id.split('|');
+    const date = dates[Number(a)]!;
+    if (type === 'cover' || type === 'skill') add(date, plan.shifts[Number(b)]!);
+    if (type === 'lock') {
+      const id = plan.rota[cellKey(date, plan.people[Number(b)]!.id)];
+      const shift = plan.shifts.find((s) => s.id === id);
+      if (shift) add(date, shift);
+    }
+  }
+  const rest = plan.rules.minRestHours;
+  const also = (gap: number) =>
+    gap < rest * 60 && !core.includes('rest')
+      ? ` The rule of ${rest} h of rest forbids it as well.`
+      : '';
+  const list = [...named.values()].sort((a, b) => a.start - b.start);
+  const out: string[] = [];
+  for (const a of list)
+    for (const b of list) {
+      if (b.date <= a.date) continue;
+      const gap = b.start - a.end;
+      if (gap < 0)
+        out.push(
+          `${a.name} ends at ${a.shift.end}${touchesNextDay(a.shift) ? ` on ${showDate(addDays(a.date, 1))}` : ''}, after ${b.name} has started at ${b.shift.start}, so nobody can work both.${also(gap)}`,
+        );
+      else if (gap < rest * 60 && core.includes('rest'))
+        out.push(`Between ${a.name} and ${b.name} there are only ${hours(gap)} of rest.`);
+    }
+  if (core.includes('history'))
+    for (const h of plan.history) {
+      const person = plan.people.find((p) => p.id === h.personId);
+      const end = shiftSpan(h.date, h, plan.timeZone).end;
+      for (const b of list) {
+        const gap = b.start - end;
+        if (
+          person &&
+          h.date < plan.start &&
+          (gap < 0 || (gap < rest * 60 && core.includes('rest')))
+        )
+          out.push(
+            gap < 0
+              ? `${person.name}’s shift of ${showDate(h.date)} in the previous rota ends after ${b.name} has started.${also(gap)}`
+              : `After ${person.name}’s shift of ${showDate(h.date)} in the previous rota there are only ${hours(gap)} of rest before ${b.name}.`,
+          );
+      }
+    }
+  return out.length > MOST_NOTES
+    ? [
+        ...out.slice(0, MOST_NOTES),
+        `And ${out.length - MOST_NOTES} more pairs of shifts like these.`,
+      ]
+    : out;
+}
+
 function describe(plan: Plan, core: string[], minimal: boolean): Conflict {
   const dates = planDates(plan);
   const reasons: Reason[] = [];
@@ -179,8 +252,9 @@ function describe(plan: Plan, core: string[], minimal: boolean): Conflict {
         : `Only ${have.join(', ')} ${have.length === 1 ? 'has' : 'have'} the skill “${skill}”.`,
     );
   }
+  notes.push(...clashesInTime(plan, core));
   notes.push(
-    `There are ${plan.people.length} people in the plan, and each works at most one shift a day.`,
+    `There ${plan.people.length === 1 ? 'is 1 person' : `are ${plan.people.length} people`} in the plan, and each works at most one shift a day.`,
   );
 
   const covered = [...new Set(covers.map((id) => at(id).date))].sort();

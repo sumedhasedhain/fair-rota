@@ -4,7 +4,7 @@ import { planDates, WEEKDAYS, type Broken } from '../core/rules';
 import { showRange, weekday } from '../core/time';
 import { CATEGORIES, cellKey, type Plan } from '../core/types';
 import { shiftClass } from './Grid';
-import { LABELS, signed } from './LedgerTable';
+import { amount, LABELS, showHours, signed } from './LedgerTable';
 
 /** Only visible on paper: four weeks to a table, so that the letters stay readable. */
 export const PrintSheet = memo(({ plan, broken }: { plan: Plan; broken: Broken[] }) => {
@@ -75,8 +75,9 @@ export const PrintSheet = memo(({ plan, broken }: { plan: Plan; broken: Broken[]
             <tr>
               <th>Name</th>
               {CATEGORIES.map((c) => (
-                <th key={c}>{LABELS[c]}: total, fair share, gap</th>
+                <th key={c}>{LABELS[c]}: done, aim, gap</th>
               ))}
+              <th>Hours</th>
             </tr>
           </thead>
           <tbody>
@@ -87,15 +88,19 @@ export const PrintSheet = memo(({ plan, broken }: { plan: Plan; broken: Broken[]
                   const e = book.get(p.id)![c];
                   return (
                     <td key={c}>
-                      {e.total}, {e.share.toFixed(1)}, {signed(e.diff)}
+                      {e.now}, {amount(e.aim)}, {signed(e.diff)}
                     </td>
                   );
                 })}
+                <td>{showHours(book.get(p.id)!.hours.now)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p>Totals include load carried over from earlier rotas. Not legal advice.</p>
+        <p>
+          Aim: an even split of this rota, less the gap from earlier rotas. Hours are shown, not
+          balanced. Not legal advice.
+        </p>
       </section>
     </div>
   );

@@ -15,7 +15,7 @@ test('desktop', async ({ page }) => {
 
   await page
     .getByRole('gridcell')
-    .getByRole('button', { name: /^Amara, Tue 2 Mar/ })
+    .getByRole('button', { name: /^Amara, Wed 10 Mar/ })
     .click();
   await page.screenshot(shot('edit-cell'));
 });

@@ -6,7 +6,7 @@ import { InputError, parsePlan, parsePlanFile } from '../src/core/parse';
 import { samplePlan } from '../src/core/sample';
 import { solve } from '../src/core/solve';
 import { addDays } from '../src/core/time';
-import type { Plan } from '../src/core/types';
+import { CATEGORIES, type Plan } from '../src/core/types';
 import { plan, shift } from './helpers';
 
 const day = shift('day', '08:00', '16:00');
@@ -17,7 +17,7 @@ describe('calendar file', () => {
   it('writes the right instants across a clock change and a month end', () => {
     const p = plan(['Ann'], [night], { start: '2027-03-22', weeks: 2, timeZone: 'Europe/Berlin' });
     p.rota = { '2027-03-27|ann': 'night', '2027-03-31|ann': 'night' };
-    const lines = toIcs(p, null, NOW).split('\r\n');
+    const lines = toIcs(p, null, NOW)!.split('\r\n');
     expect(lines.filter((l) => /^DT(START|END|STAMP)/.test(l))).toEqual([
       'DTSTAMP:20260102T030405Z',
       'DTSTART:20270327T210000Z', // 22:00 at +01:00
@@ -32,12 +32,12 @@ describe('calendar file', () => {
       'PRODID:-//fair-rota//fair-rota 0.1//EN',
     ]);
     expect(new Set(lines.filter((l) => l.startsWith('UID:'))).size).toBe(2);
-    expect(toIcs(p, null, NOW).endsWith('END:VCALENDAR\r\n')).toBe(true);
+    expect(toIcs(p, null, NOW)!.endsWith('END:VCALENDAR\r\n')).toBe(true);
   });
   it('escapes text, and exports one person alone', () => {
     const p = plan(['Ann', 'Ben'], [{ ...day, name: 'Day; A, B\\C' }]);
     p.rota = { '2026-03-02|ann': 'day', '2026-03-03|ben': 'day' };
-    const ics = toIcs(p, 'ben', NOW);
+    const ics = toIcs(p, 'ben', NOW)!;
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     expect(ics).toContain('SUMMARY:Day\\; A\\, B\\\\C (New rota)');
   });
@@ -56,17 +56,17 @@ describe('CSV', () => {
     p.rota = { '2026-03-02|p0': 'night', '2026-03-03|p1': 'night', '2026-03-08|p2': 'night' };
     const csv = toCsv(p);
     expect(csv.split('\r\n').slice(0, 4)).toEqual([
-      '\ufeffDate,Weekday,Shift,Start,End,Person,Night,Weekend,Holiday',
-      '2026-03-02,Mon,Night,22:00,06:00,"\'=cmd()",yes,no,no',
-      '2026-03-03,Tue,Night,22:00,06:00,"O""Neil, Sam",yes,no,yes',
-      '2026-03-08,Sun,Night,22:00,06:00,Zoë,yes,yes,no',
+      '\ufeffDate,Weekday,Shift,Start,End,Person,Night,Weekend,Holiday,Hours,Shifts of this person,Gap in shifts,Gap in nights,Gap in weekends,Gap in holidays',
+      '2026-03-02,Mon,Night,22:00,06:00,"\'=cmd()",yes,no,no,8,1,0,0,-0.33,-0.33',
+      '2026-03-03,Tue,Night,22:00,06:00,"O""Neil, Sam",yes,no,yes,8,1,0,0,-0.33,0.67',
+      '2026-03-08,Sun,Night,22:00,06:00,Zoë,yes,yes,no,8,1,0,0,0.67,-0.33',
     ]);
     const next: Plan = { ...p, start: '2026-03-09', rota: {} };
     const read = readPrevious(next, csv);
     expect(read.unknown).toEqual([]);
-    expect(read.carry.get('p0')).toEqual({ all: 1, nights: 1, weekends: 0, holidays: 0 });
-    expect(read.carry.get('p1')).toEqual({ all: 1, nights: 1, weekends: 0, holidays: 1 });
-    expect(read.carry.get('p2')).toEqual({ all: 1, nights: 1, weekends: 1, holidays: 0 });
+    expect(read.carry.get('p0')).toEqual({ all: 0, nights: 0, weekends: -0.33, holidays: -0.33 });
+    expect(read.carry.get('p1')).toEqual({ all: 0, nights: 0, weekends: -0.33, holidays: 0.67 });
+    expect(read.carry.get('p2')).toEqual({ all: 0, nights: 0, weekends: 0.67, holidays: -0.33 });
     expect(read.history).toHaveLength(3);
   });
 
@@ -79,14 +79,19 @@ describe('CSV', () => {
     const joined = parsePlan(withPrevious(next, readPrevious(next, toCsv(p))));
     for (const [id, row] of ledger(p)) {
       const carry = joined.people.find((q) => q.id === id)!.carry;
-      expect(carry).toEqual({
-        all: row.all.now,
-        nights: row.nights.now,
-        weekends: row.weekends.now,
-        holidays: row.holidays.now,
-      });
+      for (const c of CATEGORIES) expect(Math.abs(carry[c] - row[c].diff)).toBeLessThan(0.02);
     }
     expect(solve(joined).status).toBe('solved');
+  });
+
+  it('compares with an even split when a file has no gap columns', () => {
+    const p = plan(['Ann', 'Ben'], [day], { start: '2026-04-01' });
+    const read = readPrevious(
+      p,
+      'Date,Start,End,Person\n2026-03-01,08:00,16:00,Ann\n2026-03-02,08:00,16:00,Ann\n2026-03-03,08:00,16:00,Ben',
+    );
+    expect(read.estimated).toBe(true);
+    expect([read.carry.get('ann')!.all, read.carry.get('ben')!.all]).toEqual([0.5, -0.5]);
   });
 
   it('says what is wrong with a file', () => {

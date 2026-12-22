@@ -75,7 +75,7 @@ const unique = (values: string[], what: string) => {
 const counts = (v: unknown, what: string): Counts => {
   const o = object(v, what);
   const out = {} as Counts;
-  for (const c of CATEGORIES) out[c] = number(o[c], `${what} (${c})`, 0, LIMITS.carry);
+  for (const c of CATEGORIES) out[c] = number(o[c], `${what} (${c})`, -LIMITS.carry, LIMITS.carry);
   return out;
 };
 
@@ -138,7 +138,7 @@ function parsePerson(v: unknown, n: number, shiftIds: Set<string>): Person {
         fail(`${name}: a request names an unknown shift.`);
       return { date: date(r.date, `${name}: request`), kind: r.kind as 'off' | 'work', shiftId };
     }),
-    carry: counts(o.carry, `${name}: carry-over`),
+    carry: counts(o.carry, `${name}: gap at the start`),
   };
 }
 

@@ -18,6 +18,17 @@ const saved = async (page: Page, button: string) => {
   const file = await waiting;
   return { name: file.suggestedFilename(), text: await readFile(await file.path(), 'utf8') };
 };
+/** A lead on Night on Tue 2 March: one of two people, and the only one with the skill. */
+const nightLead = async (page: Page) => {
+  const name = await page.evaluate(() => {
+    const { people, rota } = JSON.parse(localStorage.getItem('fair-rota')!);
+    const on = people.filter((p: { id: string }) => rota[`2027-03-02|${p.id}`] === 'night');
+    const leads = on.filter((p: { skills: string[] }) => p.skills.includes('Lead'));
+    return leads.length === 1 ? leads[0].name : null;
+  });
+  if (name === null) throw new Error('The sample rota has no such cell. Choose another date.');
+  return name as string;
+};
 /** Every lead is away on 7 April, so the night before cannot have one. */
 const sendLeadsAway = async (page: Page) => {
   await page.evaluate(() => {
@@ -66,23 +77,25 @@ test('opens on a finished sample rota, and every page passes axe', async ({ page
 test('checks a manual edit at once, locks it, keeps it on rebuild and undoes it', async ({
   page,
 }) => {
-  await cell(page, /^Amara, Tue 2 Mar: Night/).click();
+  const name = await nightLead(page);
+  await cell(page, new RegExp(`^${name}, Tue 2 Mar: Night`)).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Breaks: Night on Tue 2 Mar has 1 of 2 people')).toBeVisible();
   await dialog.getByRole('radio', { name: /^Off/ }).check();
   await expect(dialog.getByRole('checkbox')).toBeChecked();
-  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('.verdict')).toHaveText(/Every hard rule is kept/);
+  await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('.verdict')).toHaveText('2 broken rules');
   await expect(page.locator('.broken')).toContainText('Night on Tue 2 Mar has 1 of 2 people');
   await expect(verdict(page)).toBeHidden();
 
   await page.getByRole('button', { name: 'Build rota' }).click();
   await expect(verdict(page)).toBeVisible();
-  await expect(cell(page, /^Amara, Tue 2 Mar: off\. locked/)).toBeVisible();
+  await expect(cell(page, new RegExp(`^${name}, Tue 2 Mar: off\\. locked`))).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('.verdict')).toHaveText('2 broken rules');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(cell(page, /^Amara, Tue 2 Mar: Night$/)).toBeVisible();
+  await expect(cell(page, new RegExp(`^${name}, Tue 2 Mar: Night$`))).toBeVisible();
 });
 
 test('explains an impossible rota, then shows the gaps of a partial one', async ({ page }) => {
@@ -116,12 +129,15 @@ test('says so when it cannot decide, and can be cancelled', async ({ page }) => 
 
 test('gives reasons in the ledger and for a refused request', async ({ page }) => {
   await page.getByRole('button', { name: 'Jonas', exact: true }).click();
-  await expect(page.getByText(/Weekends: carried over 0 \+ this rota 0 = 0/)).toContainText(
-    'Jonas never works on the days that have these shifts',
-  );
+  await expect(
+    page.getByText(/Weekends: an even split is \d.* This rota gives 0, so the gap is now −/),
+  ).toContainText('Jonas never works on the days that have these shifts');
+  await expect(page.getByText(/Hours: \d+(\.\d)? h in this rota/)).toBeVisible();
+  await expect(page.getByText(/balances the number of shifts, not hours/)).toBeVisible();
   const refusal = page.locator('.refusals details').first();
   await refusal.locator('summary').click();
   await expect(refusal.getByText(/already working that day/)).toBeVisible();
+  await expect(refusal.getByText(/^Tried: each colleague who is off that day/)).toBeVisible();
 });
 
 test('moves through the grid with the keyboard', async ({ page }) => {
@@ -150,9 +166,11 @@ test('exports files, and the next rota reads the CSV back', async ({ page }) => 
   expect(csv.text.trim().split('\r\n')).toHaveLength(417);
   await page.getByLabel('For').selectOption({ label: 'Tove' });
   const ics = await saved(page, 'Download calendar');
-  expect(ics.text.match(/BEGIN:VEVENT/g)).toHaveLength(23);
+  expect(ics.text.match(/BEGIN:VEVENT/g)).toHaveLength(csv.text.match(/,Tove,/g)!.length);
   expect(ics.text).not.toContain('Amara');
   const copy = await saved(page, 'Save a copy');
+
+  await page.getByLabel('For').selectOption({ label: 'Everyone' });
 
   const upload = (label: RegExp, name: string, text: string) =>
     page
@@ -166,12 +184,15 @@ test('exports files, and the next rota reads the CSV back', async ({ page }) => 
   await page.keyboard.press('Tab');
   await tab(page, 'Files');
   await upload(/^Previous rota/, 'previous.csv', csv.text);
-  await expect(page.getByText('Read 416 shifts from the previous rota.')).toBeVisible();
+  await expect(page.getByText('Read 416 shifts, Mon 1 Mar to Sun 25 Apr 2027.')).toBeVisible();
+  await expect(page.getByRole('alert')).toBeEmpty();
   await tab(page, 'Rota');
   await page.getByRole('button', { name: 'Build rota' }).click();
   await expect(verdict(page)).toBeVisible();
   await page.getByRole('button', { name: 'Tove', exact: true }).click();
-  await expect(page.getByText(/All shifts: carried over 23 \+/)).toBeVisible();
+  await expect(
+    page.getByText(/All shifts: an even split is 2\d\.\d, less the gap of/),
+  ).toBeVisible();
 
   await tab(page, 'Files');
   await upload(/^Open a copy/, 'bad.json', '{"version":1}');
@@ -181,10 +202,45 @@ test('exports files, and the next rota reads the CSV back', async ({ page }) => 
   await expect(page.getByText('Mon 1 Mar to Sun 25 Apr')).toBeVisible();
 });
 
+test('leaves the rota alone while the keyboard passes over the choices', async ({ page }) => {
+  const before = await page.evaluate(() => localStorage.getItem('fair-rota'));
+  const name = await nightLead(page);
+  await cell(page, new RegExp(`^${name}, Tue 2 Mar: Night`)).click();
+  await page.getByRole('radio', { name: /^Night/ }).focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('radio', { name: /^Off/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(verdict(page)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('fair-rota'))).toBe(before);
+});
+
+test('warns about an old file, and has no calendar for someone without shifts', async ({
+  page,
+}) => {
+  await tab(page, 'People');
+  await page.getByLabel('Add people, one name on each line').fill('Uma');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await tab(page, 'Files');
+  await page.getByLabel('For').selectOption({ label: 'Uma' });
+  await expect(page.getByText('Uma has no shifts in this rota.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download calendar' })).toBeDisabled();
+  await page.getByLabel(/^Previous rota/).setInputFiles({
+    name: 'old.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Date,Start,End,Person\n2021-03-01,08:00,16:00,Amara\n'),
+  });
+  await expect(page.getByRole('alert')).toContainText('its last shift is 2190 days before');
+  const said = page.getByRole('status').filter({ hasText: 'Read 1 shift, Mon 1 Mar 2021.' });
+  await expect(said).toContainText('Not in the file, so they start level: Bilal');
+  await expect(said).toContainText('no gap columns');
+});
+
 test('prints four weeks to a page and warns on paper about broken rules', async ({ page }) => {
-  await cell(page, /^Amara, Tue 2 Mar: Night/).click();
+  const name = await nightLead(page);
+  await cell(page, new RegExp(`^${name}, Tue 2 Mar: Night`)).click();
   await page.getByRole('radio', { name: /^Off/ }).check();
-  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByText(/^This rota breaks 2 rules/)).toBeVisible();
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');

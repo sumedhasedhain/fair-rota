@@ -1,6 +1,6 @@
 import { exhaust, quickProof } from './exact';
 import { explain, explainAll, type Conflict } from './explain';
-import { burden, fairShares, zero } from './fairness';
+import { aims, burden, zero } from './fairness';
 import { relaxedFill } from './flow';
 import { compile, State, type Problem } from './problem';
 import { Random } from './random';
@@ -98,9 +98,9 @@ export function goalOf(plan: Plan, q: Problem): Goal {
     });
   });
   const target = new Float64Array(q.P * C);
-  fairShares(plan, sum).forEach((share, p) =>
+  aims(plan, sum).forEach(({ aim }, p) =>
     CATEGORIES.forEach((c, j) => {
-      target[p * C + j] = share[c] - plan.people[p]!.carry[c];
+      target[p * C + j] = aim[c];
     }),
   );
   const first = dayNumber(plan.start);

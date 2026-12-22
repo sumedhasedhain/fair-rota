@@ -42,19 +42,29 @@ Each rule has an id: one for the cover of each shift on each day, one for each l
 1. Look for the shortest stretch of days whose cover is already impossible. One bad day is easier to understand than eight weeks.
 2. **Deletion filter** [2]: drop rules, in halving groups and then one by one, as long as the rest is still proven impossible.
 
+That nobody can be in two places at once, and that each person works one shift a day, are not rules anyone can switch off. They are not in the set, so the notes beside it name shifts that overlap and say when the rest rule forbids the pair too.
+
 What is left is a set that is proven impossible. It is called minimal only if, for each rule in it, a rota was actually found with that rule dropped. "Impossible" always comes from a flow bound or from a depth-first search that ran to its end. That search skips people who are interchangeable and stops at a step limit; then the answer is "unknown", and the interface says so.
 
 The set is minimal, not the smallest possible, and there may be other clashes. The interface says that too.
 
+## Refused requests
+
+For each colleague, the two cells of that day are exchanged. That is a handover if one of them is off, and a swap if both work. The result goes through the validator, and a colleague is only listed as blocked if it finds a rule that is new or worse than before. A test compares this with an independent exchange of cells for every kind of request. Trades between three people or across days are not tried, and the text says so.
+
+## From one rota to the next
+
+The CSV holds each person's final gap and number of shifts. On import the gaps of the people who stay are levelled to add up to zero, and new people start at 0. The number of shifts shows whether a file was cut off.
+
 ## Time
 
-- Wall-clock times become UTC as RFC 5545, section 3.3.5 defines [3]: a time that occurs twice is the first one, and a skipped time uses the offset before the gap. Offsets come from the browser's own time zone data.
+- Wall-clock times become UTC as RFC 5545, section 3.3.5 defines [3]: a time that occurs twice is the first one, and a skipped time uses the offset before the gap. A shift that lies inside the skipped hour would then end before it starts; it keeps its wall-clock length instead, because section 3.8.2.2 requires the end to be later. Offsets come from the browser's own time zone data.
 - Calendar files use UTC times (`...Z`), have the required `PRODID`, `VERSION`, `UID` and `DTSTAMP`, escape text (3.3.11) and fold lines at 75 octets (3.1).
 
 ## Files
 
 - CSV follows RFC 4180 [4], with a byte order mark so that spreadsheets read UTF-8.
-- A cell that starts with `=`, `+`, `-`, `@` or their full-width forms gets a leading apostrophe, as OWASP describes for CSV injection [5]. OWASP also says this may not survive saving again in Excel.
+- A cell that starts with `=`, `+`, `-`, `@` or their full-width forms gets a leading apostrophe, also when it already starts with one, as OWASP describes for CSV injection [5]. OWASP also says this may not survive saving again in Excel.
 
 ## Sources
 

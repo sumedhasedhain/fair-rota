@@ -1,10 +1,11 @@
-import { useState } from 'preact/hooks';
-import { readPrevious, toCsv, withPrevious } from '../core/csv';
+import { useMemo, useState } from 'preact/hooks';
+import { readPrevious, toCsv, withPrevious, type PreviousRota } from '../core/csv';
 import { toIcs } from '../core/ics';
 import { InputError, LIMITS, parsePlanFile } from '../core/parse';
 import type { Broken } from '../core/rules';
 import { emptyPlan, samplePlan } from '../core/sample';
-import { addDays, isoDate, weekday } from '../core/time';
+import { addDays, dayNumber, isoDate, showRange, weekday } from '../core/time';
+import type { Plan } from '../core/types';
 import { newId } from './fields';
 import { download, type Store } from './store';
 
@@ -14,9 +15,33 @@ interface Props {
   empty: boolean;
 }
 
+const some = (names: string[]) =>
+  names.slice(0, 10).join(', ') + (names.length > 10 ? ` and ${names.length - 10} more` : '');
+
+/** What was read, and anything that suggests it is not the rota just before this one. */
+function report(plan: Plan, previous: PreviousRota) {
+  const { shifts, from, to, unknown, missing, estimated } = previous;
+  const said = [
+    `Read ${shifts} ${shifts === 1 ? 'shift' : 'shifts'}, ${showRange(from, to)} ${to.slice(0, 4)}.`,
+    unknown.length > 0 && `Not in this rota, so left out: ${some(unknown)}.`,
+    missing.length > 0 && `Not in the file, so they start level: ${some(missing)}.`,
+    estimated &&
+      'The file has no gap columns, so its shifts were compared with an even split. Leave in it is not known.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const days = dayNumber(plan.start) - dayNumber(to) - 1;
+  const warning =
+    days > 7
+      ? `Check the file: its last shift is ${days} days before this rota starts. If it is not the rota just before this one, use Undo on the Rota page.`
+      : null;
+  return { said, warning };
+}
+
 export function Files({ store, broken, empty }: Props) {
   const { plan } = store;
   const [who, setWho] = useState('');
+  const calendar = useMemo(() => toIcs(plan, who || null, Date.now()), [plan, who]);
   const slug =
     plan.title
       .normalize('NFKD')
@@ -109,15 +134,14 @@ export function Files({ store, broken, empty }: Props) {
               ))}
             </select>
           </label>
+          {!empty && calendar === null && (
+            <p>{plan.people.find((p) => p.id === who)?.name} has no shifts in this rota.</p>
+          )}
           <button
             type="button"
-            disabled={empty}
+            disabled={calendar === null}
             onClick={() => {
-              download(
-                `${file}.ics`,
-                'text/calendar;charset=utf-8',
-                toIcs(plan, who || null, Date.now()),
-              );
+              download(`${file}.ics`, 'text/calendar;charset=utf-8', calendar!);
             }}
           >
             Download calendar
@@ -127,8 +151,9 @@ export function Files({ store, broken, empty }: Props) {
 
       <h2>Carry on from the previous rota</h2>
       <p>
-        Choose the CSV of the rota before this one. It replaces the carried-over load of everyone
-        here, and its last days count towards rest and days in a row.
+        Choose the CSV of the rota before this one. Each person starts with the gap that rota left,
+        not with its shifts: leave taken then is not worked off now, and someone new starts level.
+        Its last days count towards rest and days in a row.
       </p>
       <label class="field file">
         Previous rota, CSV
@@ -137,14 +162,8 @@ export function Files({ store, broken, empty }: Props) {
           accept=".csv,text/csv"
           onChange={read((content) => {
             const previous = readPrevious(plan, content);
-            store.replace(
-              withPrevious(plan, previous),
-              `Read ${previous.shifts} shifts from the previous rota.${
-                previous.unknown.length > 0
-                  ? ` Left out, because they are not in this rota: ${previous.unknown.slice(0, 10).join(', ')}${previous.unknown.length > 10 ? ` and ${previous.unknown.length - 10} more` : ''}.`
-                  : ''
-              }`,
-            );
+            const { said, warning } = report(plan, previous);
+            store.replace(withPrevious(plan, previous), said, warning);
           })}
         />
       </label>

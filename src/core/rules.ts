@@ -16,6 +16,9 @@ export interface Broken {
   rule: Rule;
   message: string;
   date: string;
+  /** The same fault keeps its key while it gets better or worse, and `amount` says how bad it is. */
+  key: string;
+  amount: number;
   /** Cells to mark in the grid. Empty for a gap in cover. */
   cells: string[];
   shiftId?: string;
@@ -45,6 +48,8 @@ export function findBroken(plan: Plan): Broken[] {
       if (on.length !== need) {
         out.push({
           rule: 'cover',
+          key: `cover|${date}|${s.id}|${on.length > need ? 'over' : 'under'}`,
+          amount: Math.abs(on.length - need),
           message: `${s.name} on ${showDate(date)} has ${on.length} of ${need} people`,
           cells: on.length > need ? on.map((p) => cellKey(date, p.id)) : [],
           ...where,
@@ -55,6 +60,8 @@ export function findBroken(plan: Plan): Broken[] {
       if (skilled < wanted) {
         out.push({
           rule: 'skill',
+          key: `skill|${date}|${s.id}`,
+          amount: wanted - skilled,
           message: `${s.name} on ${showDate(date)} has ${skilled} of ${wanted} with “${s.skill}”`,
           cells: on.map((p) => cellKey(date, p.id)),
           ...where,
@@ -78,8 +85,24 @@ export function findBroken(plan: Plan): Broken[] {
         span: shiftSpan(h.date, h, plan.timeZone),
       }));
     const perWeek = new Map<number, string[]>();
-    const add = (rule: Rule, date: string, message: string, cells = [cellKey(date, p.id)]) =>
-      out.push({ rule, date, cells, personId: p.id, message: `${p.name}: ${message}` });
+    const add = (
+      rule: Rule,
+      date: string,
+      /** Tells two faults of one rule apart. Runs of days share a key, because they split and join. */
+      which: string | number,
+      amount: number,
+      message: string,
+      cells = [cellKey(date, p.id)],
+    ) =>
+      out.push({
+        rule,
+        date,
+        cells,
+        personId: p.id,
+        key: `${rule}|${p.id}|${which}`,
+        amount,
+        message: `${p.name}: ${message}`,
+      });
 
     dates.forEach((date, i) => {
       const s = shifts.get(plan.rota[cellKey(date, p.id)] ?? '');
@@ -93,6 +116,8 @@ export function findBroken(plan: Plan): Broken[] {
         add(
           'leave',
           date,
+          date,
+          1,
           `${s.name} on ${showDate(date)} runs into leave, ${showRange(leave.from, leave.to)}`,
         );
       const off = touched.find((d) => p.offDays.includes(weekday(d)));
@@ -100,6 +125,8 @@ export function findBroken(plan: Plan): Broken[] {
         add(
           'offDay',
           date,
+          date,
+          1,
           `${s.name} on ${showDate(date)} needs work on a ${WEEKDAYS[weekday(off)]}, which is never available`,
         );
     });
@@ -114,6 +141,8 @@ export function findBroken(plan: Plan): Broken[] {
         add(
           'rest',
           b.date,
+          `${a.date}|${b.date}`,
+          plan.rules.minRestHours * 60 - rest,
           rest < 0
             ? `${b.name} on ${showDate(b.date)} starts before ${a.name} (${showDate(a.date)}) has ended`
             : `only ${hours(rest)} of rest before ${b.name} on ${showDate(b.date)}, after ${a.name} (${showDate(a.date)}); the rule is ${plan.rules.minRestHours} h`,
@@ -128,6 +157,8 @@ export function findBroken(plan: Plan): Broken[] {
         add(
           'consecutive',
           inside[0]!,
+          '',
+          run.length - plan.rules.maxConsecutiveDays,
           `works ${run.length} days in a row, ${showRange(run[0]!, run.at(-1)!)}; the limit is ${plan.rules.maxConsecutiveDays}`,
           inside.map((d) => cellKey(d, p.id)),
         );
@@ -144,6 +175,8 @@ export function findBroken(plan: Plan): Broken[] {
         add(
           'weekCap',
           days[0]!,
+          week,
+          days.length - p.maxPerWeek,
           `${days.length} shifts in week ${week + 1}; the limit is ${p.maxPerWeek}`,
           days.map((d) => cellKey(d, p.id)),
         );
@@ -152,6 +185,8 @@ export function findBroken(plan: Plan): Broken[] {
       add(
         'totalCap',
         all[0]!,
+        '',
+        all.length - p.maxTotal,
         `${all.length} shifts in this rota; the limit is ${p.maxTotal}`,
         all.map((d) => cellKey(d, p.id)),
       );
